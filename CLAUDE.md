@@ -27,6 +27,14 @@
     - `feature-[feature name and number]`: Feature branch
     - Feature branches get merged to the testing branch. Once approved, is then merged to release branch. Release branch is merged into master once released
     - All Claude changes *must* be committed to a feature branch
+- Issue workflow (e.g. "implement #3"):
+    1. Read the issue with `gh issue view <number>`; ask about anything ambiguous before building
+    2. Branch off `testing` as `feature-<short-name>-<issue number>` (e.g. `feature-token-movement-3`)
+    3. Build and add tests per the testing requirements; run the full suite headless before committing
+    4. Commit messages reference the issue with `Refs #<number>`
+    5. Push and open a PR into `testing` with `gh pr create --base testing`, including a summary and the testing done
+    6. Use `Refs #<number>`, not `Closes #<number>`: auto-close only fires on the default branch (`master`), so issues are closed manually once the work reaches `master`
+    7. Never merge PRs; merging is done by the user
 - Testing:
     - gdUnit4
     - Unit testing requirements:
