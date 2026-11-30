@@ -35,6 +35,15 @@
     5. Push and open a PR into `testing` with `gh pr create --base testing`, including a summary and the testing done
     6. Use `Refs #<number>`, not `Closes #<number>`: auto-close only fires on the default branch (`master`), so issues are closed manually once the work reaches `master`
     7. Never merge PRs; merging is done by the user
+- Verification workflow (after a feature PR is merged into `testing`):
+    1. The user tests the feature and writes feedback in a separate section on the issue, then prompts for adjustments
+    2. Read the feedback with `gh issue view <number> --comments`; ask about anything ambiguous before changing code
+    3. Make adjustments on the *same* feature branch (sync it with `testing` first if `testing` has moved), following the issue workflow's build/test/commit steps
+    4. Open a new PR from the feature branch into `testing`, listing which feedback items each change addresses
+    5. Repeat until the user explicitly says the feature is approved
+    6. On approval, open a PR from the feature branch into the upcoming `release-[version number]` branch for the user to review
+        - If no release branch exists or it's unclear which is upcoming, ask; never create a release branch without asking
+    7. Do not reuse a feature branch for a different issue
 - Testing:
     - gdUnit4
     - Unit testing requirements:
