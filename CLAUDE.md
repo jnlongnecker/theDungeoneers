@@ -36,8 +36,8 @@
     6. Use `Refs #<number>`, not `Closes #<number>`: auto-close only fires on the default branch (`master`), so issues are closed manually once the work reaches `master`
     7. Never merge PRs; merging is done by the user
 - Verification workflow (after a feature PR is merged into `testing`):
-    1. The user tests the feature and writes feedback in a `# Testing Adjustments` section of the issue description, then prompts for adjustments
-    2. Read the feedback with `gh issue view <number> --json body,comments` (also check comments); ask about anything ambiguous before changing code
+    1. The user tests the feature and writes feedback in a comment on the issue, then prompts for adjustments
+    2. Read the feedback with `gh issue view <number> --comments`; ask about anything ambiguous before changing code
     3. Make adjustments on the *same* feature branch (sync it with `testing` first if `testing` has moved), following the issue workflow's build/test/commit steps
     4. Open a new PR from the feature branch into `testing`, listing which feedback items each change addresses
     5. Repeat until the user explicitly says the feature is approved
