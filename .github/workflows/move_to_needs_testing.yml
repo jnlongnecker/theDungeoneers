@@ -1,0 +1,92 @@
+# When a PR is merged into `testing`, move every issue it references
+# (`Refs #N` in the PR description or commit messages) to "Needs Testing"
+# on the project board.
+#
+# Requires a `PROJECT_TOKEN` repo secret with project write access; the
+# default GITHUB_TOKEN cannot edit user-owned Projects.
+name: Move referenced issues to Needs Testing
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [testing]
+
+jobs:
+  move:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update project status
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PROJECT_TITLE: MVP
+          STATUS_FIELD: Status
+          TARGET_STATUS: Needs Testing
+        run: |
+          set -euo pipefail
+
+          commits=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits" --jq '.[].commit.message')
+          issues=$(printf '%s\n%s\n' "$PR_BODY" "$commits" \
+            | grep -oiE 'refs #[0-9]+' | grep -oE '[0-9]+' | sort -un || true)
+
+          if [ -z "$issues" ]; then
+            echo "No referenced issues found."
+            exit 0
+          fi
+
+          query='
+            query($owner: String!, $name: String!, $n: Int!, $field: String!) {
+              repository(owner: $owner, name: $name) {
+                issue(number: $n) {
+                  projectItems(first: 20) {
+                    nodes {
+                      id
+                      project {
+                        id
+                        title
+                        field(name: $field) {
+                          ... on ProjectV2SingleSelectField { id options { id name } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }'
+
+          mutation='
+            mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) {
+              updateProjectV2ItemFieldValue(input: {
+                projectId: $p, itemId: $i, fieldId: $f,
+                value: { singleSelectOptionId: $o }
+              }) { projectV2Item { id } }
+            }'
+
+          for n in $issues; do
+            item=$(gh api graphql -f query="$query" \
+              -f owner="${REPO%/*}" -f name="${REPO#*/}" -F n="$n" -f field="$STATUS_FIELD" \
+              --jq ".data.repository.issue.projectItems.nodes[]? | select(.project.title == \"$PROJECT_TITLE\")" \
+              || true)
+
+            if [ -z "$item" ]; then
+              echo "#$n: not on the '$PROJECT_TITLE' project, skipping."
+              continue
+            fi
+
+            item_id=$(jq -r '.id' <<<"$item")
+            project_id=$(jq -r '.project.id' <<<"$item")
+            field_id=$(jq -r '.project.field.id' <<<"$item")
+            option_id=$(jq -r --arg s "$TARGET_STATUS" '.project.field.options[] | select(.name == $s) | .id' <<<"$item")
+
+            if [ -z "$option_id" ]; then
+              echo "::error::'$TARGET_STATUS' is not an option of '$STATUS_FIELD' on '$PROJECT_TITLE'."
+              exit 1
+            fi
+
+            gh api graphql -f query="$mutation" \
+              -f p="$project_id" -f i="$item_id" -f f="$field_id" -f o="$option_id" > /dev/null
+            echo "#$n: moved to '$TARGET_STATUS'."
+          done
