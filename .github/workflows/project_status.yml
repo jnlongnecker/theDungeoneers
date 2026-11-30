@@ -1,15 +1,21 @@
-# When a PR is merged into `testing`, move every issue it references
-# (`Refs #N` in the PR description or commit messages) to "Needs Testing"
-# on the project board.
+# Moves issues along the project board as their PRs are merged. Issues are
+# found by `Refs #N` in the PR description or commit messages.
+#
+#   merged into testing    -> Needs Testing
+#   merged into release-*  -> Done
+#   merged into master     -> Released
+#
+# Issues only move forward (by the order of the Status options on the board),
+# so a late merge never drags an issue back to an earlier column.
 #
 # Requires a `PROJECT_TOKEN` repo secret with project write access; the
 # default GITHUB_TOKEN cannot edit user-owned Projects.
-name: Move referenced issues to Needs Testing
+name: Update project status on merge
 
 on:
   pull_request:
     types: [closed]
-    branches: [testing]
+    branches: [testing, 'release-*', master]
 
 jobs:
   move:
@@ -20,13 +26,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PROJECT_TITLE: MVP
           STATUS_FIELD: Status
-          TARGET_STATUS: Needs Testing
         run: |
           set -euo pipefail
+
+          case "$BASE_REF" in
+            testing)   target="Needs Testing" ;;
+            release-*) target="Done" ;;
+            master)    target="Released" ;;
+            *) echo "No status mapped for '$BASE_REF'."; exit 0 ;;
+          esac
+          echo "Merged into '$BASE_REF': target status '$target'."
 
           commits=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits" --jq '.[].commit.message')
           issues=$(printf '%s\n%s\n' "$PR_BODY" "$commits" \
@@ -44,6 +58,9 @@ jobs:
                   projectItems(first: 20) {
                     nodes {
                       id
+                      fieldValueByName(name: $field) {
+                        ... on ProjectV2ItemFieldSingleSelectValue { name }
+                      }
                       project {
                         id
                         title
@@ -79,14 +96,22 @@ jobs:
             item_id=$(jq -r '.id' <<<"$item")
             project_id=$(jq -r '.project.id' <<<"$item")
             field_id=$(jq -r '.project.field.id' <<<"$item")
-            option_id=$(jq -r --arg s "$TARGET_STATUS" '.project.field.options[] | select(.name == $s) | .id' <<<"$item")
+            current=$(jq -r '.fieldValueByName.name // ""' <<<"$item")
+            option_id=$(jq -r --arg s "$target" '.project.field.options[] | select(.name == $s) | .id' <<<"$item")
+            target_idx=$(jq -r --arg s "$target" '[.project.field.options[].name] | index($s)' <<<"$item")
+            current_idx=$(jq -r --arg s "$current" '[.project.field.options[].name] | index($s) // -1' <<<"$item")
 
             if [ -z "$option_id" ]; then
-              echo "::error::'$TARGET_STATUS' is not an option of '$STATUS_FIELD' on '$PROJECT_TITLE'."
+              echo "::error::'$target' is not an option of '$STATUS_FIELD' on '$PROJECT_TITLE'."
               exit 1
+            fi
+
+            if [ "$current_idx" -ge "$target_idx" ]; then
+              echo "#$n: already at '$current', not moving back to '$target'."
+              continue
             fi
 
             gh api graphql -f query="$mutation" \
               -f p="$project_id" -f i="$item_id" -f f="$field_id" -f o="$option_id" > /dev/null
-            echo "#$n: moved to '$TARGET_STATUS'."
+            echo "#$n: '${current:-none}' -> '$target'."
           done
