@@ -30,6 +30,7 @@
 - Issue workflow (e.g. "implement #3"):
     1. Read the issue with `gh issue view <number>`; ask about anything ambiguous before building
     2. Branch off `testing` as `feature-<short-name>-<issue number>` (e.g. `feature-token-movement-3`)
+        - Then move the issue to "In Progress" on the project board (see Project board)
     3. Build and add tests per the testing requirements; run the full suite headless before committing
     4. Commit messages reference the issue with `Refs #<number>`
     5. Push and open a PR into `testing` with `gh pr create --base testing`, including a summary and the testing done
@@ -38,12 +39,20 @@
 - Verification workflow (after a feature PR is merged into `testing`):
     1. The user tests the feature and writes feedback in a comment on the issue, then prompts for adjustments
     2. Read the feedback with `gh issue view <number> --comments`; ask about anything ambiguous before changing code
-    3. Make adjustments on the *same* feature branch (sync it with `testing` first if `testing` has moved), following the issue workflow's build/test/commit steps
+    3. Move the issue back to "In Progress" on the project board, then make adjustments on the *same* feature branch (sync it with `testing` first if `testing` has moved), following the issue workflow's build/test/commit steps
     4. Open a new PR from the feature branch into `testing`, listing which feedback items each change addresses
     5. Repeat until the user explicitly says the feature is approved
     6. On approval, open a PR from the feature branch into the upcoming `release-[version number]` branch for the user to review
         - If no release branch exists or it's unclear which is upcoming, ask; never create a release branch without asking
     7. Do not reuse a feature branch for a different issue
+- Project board ("MVP", project #12 owned by `jnlongnecker`):
+    - Columns: Backlog → Refined → In Progress → Needs Testing → Done → Released
+    - Claude moves issues to "In Progress" by hand. `item-add` returns the existing card if the issue is already on the board, so always run both commands:
+        - `item=$(gh project item-add 12 --owner jnlongnecker --url https://github.com/jnlongnecker/theDungeoneers/issues/<number> --format json --jq .id)`
+        - `gh project item-edit --project-id PVT_kwHOA0mnNM4BtzdJ --id "$item" --field-id PVTSSF_lAHOA0mnNM4BtzdJzhr7DYw --single-select-option-id 47fc9ee4`
+    - `.github/workflows/project_status.yml` handles the later columns when PRs are merged, using the `Refs #<number>` lines: into `testing` → Needs Testing, into `release-*` → Done, into `master` → Released
+        - The workflow only moves issues forward, never back
+        - Don't move issues to those columns by hand
 - Testing:
     - gdUnit4
     - Unit testing requirements:
