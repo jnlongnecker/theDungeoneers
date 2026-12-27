@@ -1,31 +1,9 @@
-# Unit
+# Units
 
-A `unit` is a group of `creatures` that act as a cohesive whole. There may be several `creatures` in a `unit` or only one; it depends on the `unit`. A `unit` acts together instead of individually in exchange for benefits determined by the `creatures` in the `unit`, but `creatures` can still be targeted individually.
+You are able to group together `creatures` into `units`. Technically speaking, all `creatures` are always part of a `unit`, even if that `unit` consists of solely that `creature`. In order to form a `unit`, a `leader` selects `minions` within the same `tile` and declares them as part of their `unit`. The `leader` may choose to remove a `minion` from their `unit` at any point on their `turn`.
 
-## Focus
+## Unit Roles
 
-`Focus` is the amount of attention a `unit` is devoting towards an `action` or `aspect` during a `round`. More `focus` towards something results in better outcomes. A `unit` typically only has 5 `focus` to utilize during a `round`. More information about `focus` is found in the [Focus](./Focus.md) section.
+Each `creature` has one of two `roles` within a `unit`: `minion` or a `leader`. A `minion` does not function as a full `creature`: they only grant additional `focus` to the `leader` in their `unit`. Whenever the `leader` takes `damage`, they may choose to instead select a `minion` to die in place of taking that `damage`.
 
-## Unit Types
-
-Different types of `creature` interact with `units` in different ways. Each `creature` has only 1 `unit type`.
-
-### Legion
-
-The standard `unit type`. No special properties.
-
-### Solo
-
-This `creature` cannot be in a `unit` with any other `creature`.
-
-### Minion
-
-Whenever a `creature` in the `unit` takes `targeted damage`, this `creature` can die to negate the `damage`.
-
-### Guardian
-
-Whenever a `creature` in the `unit` takes `targeted damage`, this `creature` may choose to take the `damage` instead.
-
-### Swarmer
-
-Grants all `swarmers` in the `unit` +1 `damage`. This can stack with other `swarmers`.
+`Leaders` cannot form `units` with other `leaders`, and `minions` must form `units` with at least one `leader`. A `minion` in a `unit` by itself has its `actions` listed out specifically and can only take those `actions`.

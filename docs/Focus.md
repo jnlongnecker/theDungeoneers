@@ -4,27 +4,27 @@
 
 Depending on the `procedure`, certain `aspects` are available for a `Dungeoneer` to focus on. During your `turn`, you may allocate `focus` between `aspects` at any time, which will determine how effective your `Dungeoneer` is at certain tasks. You must `exhaust` your `focus` in order to activate `actions`. Place `exhausted` `focus` aside to denote their status. `Exhausted` `focus` is restored at the end of your `turn`. At the start of your `turn`, any allocated `focus` towards your `aspects` is refunded and de-allocated.
 
-All `units` start with 5 `focus`.
+`Focus` may also become `strained` as a result of taking `damage`. `Strained` `focus` becomes `exhausted` at the end of your `turn`.
 
 ## Combat Aspects
 
 During a `combat procedure`, you have access to the following `aspects`.
 
-### Reactivity
+### Communication
 
-You can `react` a number of times equal to the `focus` in this `aspect`. Whenever you `react`, you must `exhaust` 1 `focus` from this `aspect`.
+Used to help resolve conflicts non-violently. You may `parlay` when you have `focus` in this `aspect`.
 
 ### Offense
 
-Used to deal more `damage` more consistently.
+Used to deal more `damage` more consistently. You may `fight` when you have `focus` in this `aspect`.
 
 ### Defense
 
-You reduce all `damage` except `room damage` by the `focus` in this `aspect`. Every time you do so, you must `exhaust` 1 `focus` from this `aspect`.
+Whenever you take `damage`, you may instead `exhaust` 1 `focus` from this `aspect`.
 
 ### Movement
 
-You may move 1 `tile` when you allocate `focus` to this `aspect`. When you complete the move, you `exhaust` the `focus` from this `aspect`.
+Used to travel around the map. You may `move` when you have `focus` in this `aspect`.
 
 ### Skill
 
